@@ -1,5 +1,6 @@
 import { createPlugin } from "philia/plugin"
 import type * as Philia from "philia/protocol/type"
+import { resolveDisplayName } from "../util.js"
 
 /** 通知、请求、定时任务与生命周期回调示例插件 */
 export const eventNotice = new createPlugin(
@@ -7,8 +8,13 @@ export const eventNotice = new createPlugin(
   "演示群成员加入、戳一戳、加好友/加群请求、定时任务与启停/连接回调。",
 )
   .event<Philia.Event.GroupMember>({ type: "notice", scene: "group_member_add" }, async ctx => {
+    const memberName =
+      ctx.event.user?.name?.trim() ||
+      resolveDisplayName(ctx.event as unknown as Philia.Event.GroupMessage) ||
+      ctx.event.user.id
+    const groupName = ctx.event.group?.name?.trim() || ctx.event.group.id
     ctx.logger.info(ctx.event.group.id, "新成员加入", ctx.event.user.id)
-    await ctx.reply(`欢迎 ${ctx.event.user.name} 加入 ${ctx.event.group.name}！`)
+    await ctx.reply(`欢迎 ${memberName} 加入 ${groupName}！`)
   })
   .event<Philia.Event.GroupPoke>({ type: "notice", scene: "group_poke" }, async ctx => {
     ctx.logger.info(ctx.event.group.id, ctx.event.user.id, "群戳一戳", ctx.event.target?.id)

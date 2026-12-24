@@ -17,14 +17,14 @@ export const repeater = new createPlugin(
         return
       }
       if (!args) return
-      ctx.logger.info(next.event.user.id, "复读", args)
+      ctx.logger.info(next.event.user?.id, "复读", args)
       await next.reply(args)
       return
     }
-    ctx.logger.info(ctx.event.user.id, "复读", args)
+    ctx.logger.info(ctx.event.user?.id, "复读", args)
     await ctx.reply(args)
   })
-  .command(/^复读模式$/, async ctx => {
+  .command(/^复读模式\s*$/, async ctx => {
     await ctx.reply("已进入复读模式，发送“退出”或“取消”结束。")
     ctx.hook.set(async (nextCtx, cancel) => {
       const text = extractMessageText(nextCtx.event).trim()
@@ -34,7 +34,7 @@ export const repeater = new createPlugin(
         return
       }
       if (!text) return
-      nextCtx.logger.info(nextCtx.event.user.id, "复读模式", text)
+      nextCtx.logger.info(nextCtx.event.user?.id, "复读模式", text)
       await nextCtx.reply(text)
     })
   })
