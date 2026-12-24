@@ -5,63 +5,100 @@ on:
     branches:
       - main
       - dev
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    # 1. 检出主仓库代码
-    - name: Checkout repository
-      uses: actions/checkout@v5
-      with:
-        repository: TRSSo/Philia
+      - name: Checkout host repository
+        uses: actions/checkout@v7
+        with:
+          repository: TRSSo/Philia
+          persist-credentials: false
 
-    # 2. 检出代码
-    - name: Checkout repository
-      uses: actions/checkout@v5
-      with:
-        path: plugin/example
-        fetch-depth: 0  # 获取所有历史记录（用于分支操作）
+      - name: Checkout plugin repository
+        uses: actions/checkout@v7
+        with:
+          path: plugin/template
+          persist-credentials: false
 
-    # 3. 安装 pnpm
-    - name: Setup pnpm
-      uses: pnpm/action-setup@v4
-      with:
-        version: latest
-        run_install: true
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
 
-    # 4. 编译 TypeScript
-    - name: Build project
-      run: |
-        pnpm run build
-        cd plugin/example
-        pnpm run build
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: latest
+          run_install: true
 
-    # 5. 准备发布内容
-    - name: Prepare lib branch
-      run: |
-        cd plugin/example
-        pnpm pkg delete devDependencies
-        mkdir -p temp
-        mv lib LICENSE package.json README.md temp
-        sed '/\/lib/d' .gitignore > temp/.gitignore
+      - name: Build project
+        run: |
+          pnpm run build
+          pnpm --dir plugin/template run build
 
-    # 6. 推送到 lib 分支
-    - name: Push to lib branch
-      if: github.ref == 'refs/heads/main'
-      run: |
-        cd plugin/example
-        git config --global user.name 'GitHub Actions Bot'
-        git config --global user.email 'actions@users.noreply.github.com'
-        git reset --hard
-        git checkout lib || git checkout --orphan lib
-        cd temp
-        mv ../.git .
-        git add .
-        if git commit -m "$(git log -1 --pretty=%B main)"; then
-          git push origin lib -f
-        fi
+      - name: Test plugin
+        run: pnpm --dir plugin/template test
+
+      - name: Package library
+        if: github.ref == 'refs/heads/main'
+        working-directory: plugin/template
+        run: |
+          pnpm pkg delete devDependencies
+          mkdir temp
+          cp -a lib LICENSE package.json README.md temp
+          sed '/\/lib/d' .gitignore > temp/.gitignore
+          tar -C temp -cf "$RUNNER_TEMP/lib.tar" .
+
+      - name: Upload library
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: library
+          path: ${{ runner.temp }}/lib.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download library
+        uses: actions/download-artifact@v8
+        with:
+          name: library
+          path: ${{ runner.temp }}
+
+      - name: Push to lib branch
+        run: |
+          git config user.name 'GitHub Actions Bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git log -1 --format=%B "$GITHUB_SHA" > "$RUNNER_TEMP/lib-commit-message"
+          if git show-ref --verify --quiet refs/remotes/origin/lib; then
+            git switch -c lib --track origin/lib
+            git rm -r --ignore-unmatch .
+          else
+            git switch --orphan lib
+          fi
+          tar -xf "$RUNNER_TEMP/lib.tar"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -F "$RUNNER_TEMP/lib-commit-message"
+            git push origin HEAD:lib
+          fi
