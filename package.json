@@ -10,7 +10,7 @@
     "compile": "node -e \"fs.rmSync('lib',{recursive:true,force:true})\" && tsc",
     "minify": "minify lib",
     "build": "pnpm lint && pnpm compile && pnpm minify",
-    "test": "node --test test/template.test.js"
+    "test": "node --test --test-timeout=15000 test/template.test.js"
   },
   "dependencies": {
     "philia": "workspace:^"

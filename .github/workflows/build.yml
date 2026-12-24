@@ -16,6 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout host repository
         uses: actions/checkout@v7
@@ -36,16 +37,19 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
+        timeout-minutes: 5
         with:
           version: latest
           run_install: true
 
       - name: Build project
+        timeout-minutes: 3
         run: |
           pnpm run build
           pnpm --dir plugin/template run build
 
       - name: Test plugin
+        timeout-minutes: 2
         run: pnpm --dir plugin/template test
 
       - name: Package library
@@ -71,6 +75,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:

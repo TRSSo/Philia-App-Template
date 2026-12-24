@@ -13,16 +13,17 @@ export const command = new createPlugin(
     const suffix = args ? `: ${args}` : ""
     await ctx.reply(`pong (${cmd})${suffix}`)
   })
-  .command(/^roll(?:\s+(\d+))?$/i, async (ctx, match) => {
+  .command(/^roll(?:\s+(\d+))?\s*$/i, async (ctx, match) => {
     const raw = match[1] ? Number.parseInt(match[1], 10) : 6
     const sides = Math.min(1000, Math.max(2, Number.isNaN(raw) ? 6 : raw))
     const value = Math.floor(Math.random() * sides) + 1
     await ctx.reply(`掷出了 ${value} (1-${sides})`)
   })
   .command<Philia.Event.GroupMessage>(
-    /^群信息$/,
+    /^群信息\s*$/,
     async ctx => {
-      await ctx.reply(`当前群聊: ${ctx.event.group.name} (${ctx.event.group.id})`)
+      const groupName = ctx.event.group?.name?.trim() || ctx.event.group.id
+      await ctx.reply(`当前群聊: ${groupName} (${ctx.event.group.id})`)
     },
     { scene: "group" },
   )

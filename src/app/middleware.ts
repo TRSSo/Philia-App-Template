@@ -7,9 +7,13 @@ export const middleware = new createPlugin(
   "记录消息处理耗时，并拦截空消息或 /blocked 命令。",
   -100,
 ).middleware(async (ctx, next) => {
-  if (!ctx.event.message?.length) return false
+  if (
+    !Array.isArray(ctx.event.message) ||
+    !ctx.event.message.some(seg => seg && typeof seg === "object")
+  )
+    return false
   if (extractMessageText(ctx.event).trim() === "/blocked") {
-    ctx.logger.info(ctx.event.user.id, "已拦截受限命令")
+    ctx.logger.info(ctx.event.user?.id, "已拦截受限命令")
     await ctx.reply("该命令已被中间件拦截。")
     return true
   }

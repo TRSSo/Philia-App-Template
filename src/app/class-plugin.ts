@@ -9,12 +9,13 @@ export class GreetingPlugin extends Plugin<Philia.Event.GroupMessage> {
     desc: "在群聊中发送 /你好 [昵称] 获得问候。",
     type: "message",
     scene: "group",
-    command: { cmd: /^你好(?:\s+(.*))?$/, method: "greet" },
+    command: { cmd: /^你好(?:\s+([\s\S]*))?$/, method: "greet" },
   })
 
   async greet(match: RegExpMatchArray) {
-    const target = match[1]?.trim() || resolveDisplayName(this.e)
-    this.logger.info(this.e.group.id, this.e.user.id, "问候", target)
-    await this.reply(`你好，${target}！欢迎在 ${this.e.group.name} 交流。`)
+    const target = match[1]?.trim() || resolveDisplayName(this.e) || "群友"
+    const groupName = this.e.group?.name?.trim() || this.e.group?.id || ""
+    this.logger.info(this.e.group?.id, this.e.user?.id, "问候", target)
+    await this.reply(`你好，${target}！欢迎在 ${groupName} 交流。`)
   }
 }
