@@ -2,7 +2,7 @@
 
 菲莉娅（[Philia](https://github.com/TRSSo/Philia)）通用聊天应用接口标准的官方 TypeScript 应用端插件模板，完整演示函数式插件（`createPlugin`）、类风格插件（`Plugin`）、命令匹配、会话钩子、优先级中间件、通知/请求事件处理、定时任务与生命周期回调，并与 Rust 版宿主 [`TRSSo/philia-rs`](https://github.com/TRSSo/philia-rs) 及模板 [`TRSSo/philia-rs-app-template`](https://github.com/TRSSo/philia-rs-app-template) 保持线协议、配置与功能语义对齐。
 
-详细协议规范与开发指南请参阅 [Philia 官方文档](https://github.com/TRSSo/PhiliaDocs)。
+详细协议规范与开发指南请参阅 [Philia 官方文档](https://p.trss.me)。
 
 ## 环境要求
 
