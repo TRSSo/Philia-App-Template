@@ -37,7 +37,7 @@ pnpm --dir plugin/template run build
 Philia-App-Template
 ├── .github/workflows/
 │   ├── build.yml              # 自动编译、测试并发布构建产物至 lib 分支
-│   └── docs.yml               # 自动生成 TypeDoc 文档并发布至 docs 分支
+│   └── docs.yml               # 自动生成 TypeDoc 文档并部署至 GitHub Pages
 ├── src/
 │   ├── index.ts               # 包根导出入口（导出 Project、工具函数与内置示例插件）
 │   ├── app.ts                 # 应用端项目入口（继承 App.Project，扫描 app/ 目录）
@@ -137,7 +137,7 @@ pnpm test     # 使用 node:test 运行单元与端到端 RPC 测试
 
 - `main` / `dev`：TypeScript 源码与测试分支。
 - `lib`：由 GitHub Actions 自动构建发布的精简运行产物分支（仅保留 `lib/`、`package.json`、`README.md`、`LICENSE`）。
-- `docs`：由 GitHub Actions 通过 TypeDoc 自动生成的 API 文档分支。
+- GitHub Pages：由 GitHub Actions 通过 TypeDoc 自动构建并部署在线 API 文档。
 
 ## 开源许可
 
