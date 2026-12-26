@@ -1112,3 +1112,61 @@ test("Fail-fast RPC connection guard aborts unreachable client cleanly without h
     await stopApp()
   }
 })
+
+test("Project exposes Draft 2020-12 config schema and wizard helpers matching philia.yml", async () => {
+  const { execFile } = await import("node:child_process")
+  const { promisify } = await import("node:util")
+  const execFileAsync = promisify(execFile)
+
+  const schema = Project.getConfigSchema("Template")
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema")
+  assert.equal(schema.type, "object")
+  assert.equal(schema.title, "Template TypeScript 应用插件配置")
+  assert.deepEqual(schema.required, ["id", "name", "command", "philia"])
+  for (const key of ["id", "name", "plugin", "command", "philia", "logger"]) {
+    assert.ok(schema.properties?.[key], `Missing schema property: ${key}`)
+  }
+  assert.equal(typeof Project.createConfig, "function")
+  assert.equal(typeof Project.editConfig, "function")
+
+  const repoRoot = path.resolve(import.meta.dirname, "..")
+  const { stdout } = await execFileAsync(process.execPath, ["scripts/export-schema.mjs", "--check"], {
+    cwd: repoRoot,
+  })
+  assert.match(stdout, /philia\.yml Draft 2020-12 schema check passed/)
+})
+
+test("Project plugin manager supports listSubPlugins and setSubPluginEnabled toggling", async () => {
+  const project = new Project({
+    id: "template-subplugins",
+    name: "TemplateSubPlugins",
+    command: { prefix: "/", split: " " },
+    philia: {
+      name: "Philia",
+      type: "Socket",
+      role: "Client",
+      path: ["file:///tmp/philia-unused-subplugins.sock"],
+    },
+  })
+
+  await project.plugin.load()
+  try {
+    const initial = project.plugin.listSubPlugins()
+    assert.ok(initial.length >= 1, "Expected at least one loaded sub-plugin")
+    const target = initial[0]
+    assert.equal(target.enabled, true)
+
+    const disabled = await project.plugin.setSubPluginEnabled({ id: target.id, enabled: false })
+    const disabledEntry = disabled.find(p => p.id === target.id)
+    assert.ok(disabledEntry)
+    assert.equal(disabledEntry.enabled, false)
+
+    const reenabled = await project.plugin.setSubPluginEnabled({ id: target.id, enabled: true })
+    const reenabledEntry = reenabled.find(p => p.id === target.id)
+    assert.ok(reenabledEntry)
+    assert.equal(reenabledEntry.enabled, true)
+  } finally {
+    await project.plugin.execStop()
+  }
+})
+
