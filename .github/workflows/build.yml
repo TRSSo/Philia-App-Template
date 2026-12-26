@@ -51,6 +51,10 @@ jobs:
           pnpm run build
           pnpm --dir plugin/template run build
 
+      - name: Check manifest schema
+        timeout-minutes: 1
+        run: pnpm --dir plugin/template run export-schema
+
       - name: Test plugin
         timeout-minutes: 2
         run: pnpm --dir plugin/template test

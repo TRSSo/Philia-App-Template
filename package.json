@@ -11,7 +11,7 @@
     "minify": "minify lib",
     "build": "pnpm lint && pnpm compile && pnpm minify",
     "export-schema": "node scripts/export-schema.mjs --check",
-    "test": "node --test --test-timeout=15000 test/template.test.js"
+    "test": "node --test --test-timeout=15000 test/template.test.js test/testing-host.test.js"
   },
   "dependencies": {
     "philia": "workspace:^"
